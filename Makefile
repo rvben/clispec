@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help test mutate check convert build serve clean checksums checksums-update
+.PHONY: help test mutate check schema-check convert build serve clean checksums checksums-update
 
 # Every target here runs the same way locally and in CI. The workflow calls
 # these and nothing else, so a green pipeline is reproducible on a laptop.
@@ -24,6 +24,10 @@ test: ## Run the normative fixture suite
 
 mutate: ## Prove the fixture suite can fail (breaks each rule in turn)
 	$(PY) tests/mutate.py
+
+schema-check: ## Check the canonical schema is valid JSON with its published id and title
+	python3 -m json.tool $(SCHEMA) >/dev/null
+	jq -e '."$$id" == "https://clispec.dev/schema/v0.3.json" and .title == "The CLI Spec - Schema v0.3"' $(SCHEMA)
 
 check: ## Validate a schema document: make check FILE=path/to/schema.json
 	@test -n "$(FILE)" || { echo "usage: make check FILE=<schema.json> [STRICT=1]"; exit 2; }
